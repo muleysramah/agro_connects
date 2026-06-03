@@ -1,0 +1,166 @@
+<?php
+// index.php
+require_once 'config/database.php';
+require_once 'includes/functions.php';
+include 'includes/header.php';
+?>
+
+<!-- Hero Section -->
+<div class="row g-0 bg-success text-white rounded-4 p-5 mb-5">
+    <div class="col-md-8">
+        <h1 class="display-4 fw-bold">Welcome to Agro Connect</h1>
+        <p class="lead">Connecting small-scale farmers directly to buyers, eliminating middlemen, and providing essential agricultural services.</p>
+        <hr class="my-4 bg-white">
+        <p>Get better prices for your produce, access market information, and grow your farming business.</p>
+        <?php if (!isLoggedIn()): ?>
+            <a href="/agro-connect/register.php" class="btn btn-warning btn-lg me-2">Get Started</a>
+            <a href="/agro-connect/login.php" class="btn btn-outline-light btn-lg">Login</a>
+        <?php else: ?>
+            <a href="<?php 
+                if (hasRole('farmer')) echo '/agro-connect/farmer/dashboard.php';
+                elseif (hasRole('buyer')) echo '/agro-connect/buyer/dashboard.php';
+                else echo '/agro-connect/admin/dashboard.php';
+            ?>" class="btn btn-warning btn-lg">Go to Dashboard</a>
+        <?php endif; ?>
+    </div>
+    <div class="col-md-4 text-center">
+        <i class="fas fa-tractor" style="font-size: 200px;"></i>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="row text-center mb-5">
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-chart-line fa-3x text-success mb-3"></i>
+                <h5>Better Prices</h5>
+                <p>Get competitive prices by connecting directly to buyers</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-handshake fa-3x text-success mb-3"></i>
+                <h5>Direct Connection</h5>
+                <p>Eliminate middlemen and maximize your profits</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-graduation-cap fa-3x text-success mb-3"></i>
+                <h5>Extension Services</h5>
+                <p>Get farming advice, weather updates, and tips</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <i class="fas fa-phone-alt fa-3x text-success mb-3"></i>
+                <h5>SMS Support</h5>
+                <p>Receive updates via SMS even without internet</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Products -->
+<div class="row mb-4">
+    <div class="col">
+        <h2 class="text-success">Recent Products</h2>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <?php 
+    $recentProducts = getAllProducts($pdo, 6);
+    if (!empty($recentProducts)):
+        foreach ($recentProducts as $product):
+    ?>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 shadow-sm product-card">
+                <div class="card-body">
+                    <h5 class="card-title product-title"><?php echo sanitize($product['name']); ?></h5>
+                    <p class="card-text">
+                        <strong>Farmer:</strong> <?php echo sanitize($product['fullname']); ?><br>
+                        <strong>Quantity:</strong> <?php echo sanitize($product['quantity'] . ' ' . $product['unit']); ?><br>
+                        <strong>Location:</strong> <?php echo sanitize($product['location']); ?><br>
+                        <span class="price">₵<?php echo number_format($product['price'], 2); ?></span>
+                    </p>
+                    <?php if (isLoggedIn() && hasRole('buyer')): ?>
+                        <a href="/agro-connect/buyer/contact.php?product_id=<?php echo $product['id']; ?>" class="btn btn-success btn-sm">
+                            <i class="fas fa-envelope"></i> Contact Farmer
+                        </a>
+                    <?php elseif (!isLoggedIn()): ?>
+                        <a href="/agro-connect/login.php" class="btn btn-outline-success btn-sm">
+                            Login to Contact
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    <?php 
+        endforeach;
+    else:
+    ?>
+        <div class="col">
+            <div class="alert alert-info">No products available yet. Check back soon!</div>
+        </div>
+    <?php endif; ?>
+</div>
+
+<!-- Market Prices & Extension Tips Row -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-chart-simple"></i> Current Market Prices</h5>
+            </div>
+            <div class="card-body">
+                <?php $prices = getMarketPrices($pdo, 5); ?>
+                <?php if (!empty($prices)): ?>
+                    <ul class="list-group list-group-flush">
+                    <?php foreach ($prices as $price): ?>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <?php echo sanitize($price['crop_name']); ?>
+                            <span class="badge bg-success rounded-pill">₵<?php echo number_format($price['price'], 2); ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p class="text-muted">No market prices available.</p>
+                <?php endif; ?>
+                <a href="/agro-connect/market_prices.php" class="btn btn-link mt-2">View All Prices →</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-lightbulb"></i> Farming Tips</h5>
+            </div>
+            <div class="card-body">
+                <?php $tips = getExtensionTips($pdo, 3); ?>
+                <?php if (!empty($tips)): ?>
+                    <?php foreach ($tips as $tip): ?>
+                        <div class="mb-3">
+                            <h6><?php echo sanitize($tip['title']); ?></h6>
+                            <p class="small text-muted"><?php echo substr(sanitize($tip['content']), 0, 100); ?>...</p>
+                        </div>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <p class="text-muted">No tips available yet.</p>
+                <?php endif; ?>
+                <a href="/agro-connect/extension.php" class="btn btn-link">More Tips →</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
